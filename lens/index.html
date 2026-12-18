@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product Lens · Visual search</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1320px;padding:0 4vw 35px;color:#182939;background:#fafaf7;font:15px/1.5 system-ui,sans-serif}
+header,footer,.top,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #dce0df;padding:18px 0}
+header b{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.5px}
+a{color:inherit}h1{font-size:clamp(29px,3.4vw,46px);line-height:1.1;letter-spacing:-1.6px;margin:32px 0 12px}
+h2{font-size:17px;margin:0}p{margin:0;color:#506075}
+main{display:grid;grid-template-columns:24% 1fr;gap:3%;margin:30px 0}
+aside,section{min-width:0}
+.label,footer,small{font-size:12px;color:#586476;font-variant-numeric:tabular-nums}
+.label{text-transform:uppercase;letter-spacing:1.6px;font-weight:700}
+.tile,figure{position:relative;margin:0;border:1px solid #d8dedd;border-radius:12px;overflow:hidden;background:white}
+img{width:100%;object-fit:contain;display:block;aspect-ratio:1}
+.tile{margin:12px 0}
+button,select,.upload{background:white;border:1px solid #c7d0ce;border-radius:7px;cursor:pointer;font:inherit;font-size:14px;color:inherit;padding:7px}
+.upload{display:block;text-align:center;background:#1b404b;color:white;padding:10px;border:none;font-weight:600}
+.upload:focus-within,.over,button:hover,button[aria-pressed=true]{outline:2px solid #14826a;outline-offset:1px}
+input{width:1px;height:1px;position:absolute;opacity:0}
+#picks,#matches{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:16px}
+#picks{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px}
+#picks button{padding:2px}
+small{display:block;margin:8px 0 17px}
+figure strong{position:absolute;top:6px;left:6px;padding:1px 6px;background:#183442e6;color:white;border-radius:5px;font-size:11px}
+figcaption{display:flex;flex-direction:column;padding:7px 9px;font-size:12px;color:#627080;overflow-wrap:anywhere}
+figcaption b{color:#344052}
+.hit{border:2px solid #16816a}
+.hit figcaption,.hit b{background:#e5f5ed;color:#075746}
+#time{padding:13px 0;margin-top:18px;border-block:1px solid #dce0df;color:#495865;line-height:1.9;font-size:13px;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #dce0df;padding-top:17px;overflow-wrap:anywhere}
+@media(max-width:1000px){#matches{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:740px){main{display:block}.tile{max-width:165px}#picks{grid-template-columns:repeat(6,1fr);margin-bottom:22px}#matches{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{margin:auto;margin-bottom:12px}}
+</style>
+<header>
+ <b><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true">
+ <rect width="30" height="30" fill="#1b404b" rx="8"/>
+ <circle r="7.5" cx="13" cy="13" fill="none" stroke="#9be6c1" stroke-width="3"/>
+ <path d="M19 19l5 5" stroke="#fff" stroke-width="3"/></svg>Product Lens</b>
+ <a href="/docs">API reference ↗</a>
+</header>
+<h1>Find the same item from a new angle.</h1>
+<p>Try a gallery photo to see which neighbors share its product ID. The query itself is excluded.</p>
+<main>
+ <aside>
+  <div class="label">Query image</div>
+  <div class="tile"><img id="query" alt="Selected query"></div>
+  <label class="upload"><input type="file" id="file" accept="image/jpeg,image/png,image/webp">Upload or drop a photo</label>
+  <small>JPEG, PNG or WebP · 8 MiB · 12 MP</small>
+  <div class="label">Try a sample</div>
+  <div id="picks"></div>
+ </aside>
+ <section>
+  <div class="top">
+   <h2 id="status" role="status">Opening the gallery…</h2>
+   <select id="mode" aria-label="Index">
+    <option value="exact">Exact search</option><option value="hnsw">HNSW search</option>
+   </select>
+  </div>
+  <div id="matches"></div>
+  <div id="time"></div>
+  <small>Scores show cosine similarity. Green frames mark verified matches. Uploaded files have no known product ID and are compared against the full gallery.</small>
+ </section>
+</main>
+<footer><span id="version"></span><span id="quality"></span></footer>
+<script>
+const el = id => document.getElementById(id)
+const node = (tag,text) => Object.assign(document.createElement(tag),{textContent:text})
+let selected, preview, request=0
+
+async function read(url,options){
+  const response = await fetch(url,options)
+  const data = await response.json()
+  if (!response.ok) throw Error(data.detail || 'Could not search this image.')
+  return data
+}
+
+function card(hit,rank){
+  const tile=node('figure','')
+  if(hit.same_product) tile.className='hit'
+  const img=new Image()
+  img.src='/thumb/'+hit.image_id
+  img.alt='Product '+hit.class_id
+  const caption=node('figcaption','')
+  caption.append(node('b',hit.same_product?'Same product':'ID '+hit.class_id),hit.score.toFixed(3)+' cosine')
+  tile.append(img,node('strong',rank+1),caption)
+  return tile
+}
+
+async function search(item){
+  if(item===undefined) return
+  const seq=++request
+  selected=item
+  el('status').textContent='Searching…'
+  el('matches').replaceChildren()
+  el('time').textContent=''
+  for(const b of el('picks').children) b.setAttribute('aria-pressed',Number(b.value)===item)
+  if(preview) URL.revokeObjectURL(preview)
+  const options={}
+  let url='/search'
+  if(item instanceof File){
+    if(item.size>8388608){
+      el('status').textContent='Choose an image under 8 MiB.'
+      el('query').removeAttribute('src')
+      return
+    }
+    preview=URL.createObjectURL(item)
+    el('query').src=preview
+    options.method='POST'
+    options.body=new FormData()
+    options.body.append('file',item)
+  }else{
+    url+='/'+item
+    el('query').src='/thumb/'+item
+  }
+  try{
+    const data=await read(url+'?index='+el('mode').value,options)
+    if(seq!==request) return
+    const hits=data.results
+    const count=hits.filter(x=>x.same_product).length
+    el('status').textContent=data.query_id===null?'Closest images':count+' verified in the top '+hits.length
+    el('matches').replaceChildren(...hits.map(card))
+    const ms=t=>t.toFixed(2)+' ms'
+    el('time').textContent='Server '+ms(data.total_ms)+'　/　Decode '+ms(data.decode_ms)+'　/　Encode '+ms(data.encode_ms)+'　/　Index '+ms(data.search_ms)
+  }catch(e){if(seq===request) el('status').textContent=e.message}
+}
+
+el('mode').onchange=()=>search(selected)
+el('file').onchange=e=>{search(e.target.files[0]);e.target.value=''}
+const area=document.querySelector('aside')
+area.ondragover=e=>{e.preventDefault();area.classList.add('over')}
+area.ondragleave=()=>area.classList.remove('over')
+area.ondrop=e=>{e.preventDefault();area.classList.remove('over');search(e.dataTransfer.files[0])}
+read('/gallery').then(g=>{
+  el('version').textContent=[g.size+' images',g.model,g.version].join(' · ')
+  const scores=Object.entries(g.metrics).filter(([key])=>['recall@1','recall@10','map'].includes(key.toLowerCase()))
+  if(scores.length) el('quality').textContent='Offline test · '+scores.map(([k,v])=>k+' '+(v*100).toFixed(1)+'%').join(' · ')
+  for(const id of g.examples){
+    const button=node('button','')
+    button.value=id
+    const img=new Image()
+    img.src='/thumb/'+id
+    img.alt='Try image '+id
+    button.append(img)
+    button.onclick=()=>search(id)
+    el('picks').append(button)
+  }
+  if(!request) search(g.examples[0])
+}).catch(e=>el('status').textContent=e.message)
+</script>
+</html>
