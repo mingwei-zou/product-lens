@@ -1,0 +1,4 @@
+{"model": "resnet18-hard", "version": "5c3ce641653a0eb1", "index": "exact", "workers": 1, "requests": 100, "p50_ms": 23.05, "p95_ms": 34.18, "requests_per_second": 38.04}
+{"model": "resnet18-hard", "version": "5c3ce641653a0eb1", "index": "exact", "workers": 4, "requests": 100, "p50_ms": 72.62, "p95_ms": 173.94, "requests_per_second": 43.57}
+{"model": "resnet18-hard", "version": "5c3ce641653a0eb1", "index": "hnsw", "workers": 1, "requests": 100, "p50_ms": 25.6, "p95_ms": 32.32, "requests_per_second": 37.24}
+{"model": "resnet18-hard", "version": "5c3ce641653a0eb1", "index": "hnsw", "workers": 4, "requests": 100, "p50_ms": 62.08, "p95_ms": 211.87, "requests_per_second": 46.86}
