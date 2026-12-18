@@ -1,0 +1,12 @@
+# Replay environment: Python 3.12 on Linux x86-64
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+torchvision==0.21.0+cpu
+numpy==2.3.5
+pillow>=11.3,<14
+faiss-cpu==1.10.0
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+python-multipart>=0.0.20,<1
+httpx==0.28.1
+pytest>=8,<10
