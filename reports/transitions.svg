@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="278" viewBox="0 0 1024 278" role="img" aria-labelledby="t d">
+  <title id="t">First result by product ID</title>
+  <desc id="d">Of 1862 queries, 727 were correct for both models, 135 only for the hard-negative model, 209 only for the original ResNet-18 and 791 for neither.</desc>
+  <rect width="1024" height="278" fill="#12333d" rx="16"/>
+  <g font-family="system-ui, sans-serif" fill="#f5ffff">
+    <text x="36" y="47" font-size="25" font-weight="bold">Did the first result match the listing?</text>
+    <text x="988" y="46" text-anchor="end" font-size="16" fill="#c9e3e2">1,862 queries  /  seed 37  /  exact search</text>
+    <g transform="translate(36 78)">
+      <rect width="371.71" height="25" fill="#83c1e6"/>
+      <rect x="371.71" width="69.02" height="25" fill="#7ee7b8"/>
+      <rect x="440.73" width="106.86" height="25" fill="#fabb7c"/>
+      <rect x="547.59" width="404.41" height="25" fill="#81959f"/>
+    </g>
+    <g font-size="33" font-weight="bold">
+      <text x="36" y="163" fill="#83c1e6">727</text>
+      <text x="278" y="163" fill="#7ee7b8">135</text>
+      <text x="520" y="163" fill="#fabb7c">209</text>
+      <text x="762" y="163" fill="#c4d2d9">791</text>
+    </g>
+    <g font-size="17">
+      <text x="36" y="192">Both correct</text>
+      <text x="278" y="192">Only 128-D correct</text>
+      <text x="520" y="192">Only 512-D correct</text>
+      <text x="762" y="192">Both missed</text>
+    </g>
+    <path d="M36 216H988" stroke="#466269"/>
+    <text x="36" y="249" font-size="16" fill="#d6e3e4">Frozen ResNet-18 found 936 matches. The selected 128-D projection found 862, a net loss of 74.</text>
+  </g>
+</svg>
